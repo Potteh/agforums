@@ -1,0 +1,33 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: forums
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?required}
+      POSTGRES_DB: forums
+    volumes:
+      - data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U forums']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+  app:
+    build: .
+    environment:
+      PGHOST: db
+      PGUSER: forums
+      PGPASSWORD: ${DB_PASSWORD}
+      PGDATABASE: forums
+      SESSION_SECRET: ${SESSION_SECRET:?required}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?required}
+      BASE_PATH: /forums
+    ports:
+      - '127.0.0.1:3200:3200'
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+volumes:
+  data:
